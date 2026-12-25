@@ -2,6 +2,12 @@
 
 Reference: user brief (THE_LETTER_2.0 complete rebuild) + uploaded screenshots.
 
+## Current request — reconnect and restore loading
+- [x] Rebind the external Supabase project `theletter`.
+- [x] Align the empty editorial tables with the application's queries and access rules.
+- [x] Create the image buckets and their access rules.
+- [x] Verify all eight public pages load successfully with no browser errors.
+
 ## Backend (Lovable Cloud)
 - [ ] Migration: tables (profiles, blogs, thoughts, winners, submissions, user_roles) + indexes + GRANTs
 - [ ] RLS: anon read published/active only; admin write via has_role; submissions pending-only insert
