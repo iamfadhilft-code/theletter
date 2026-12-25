@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImagePlus, Loader2, X } from "lucide-react";
-import { mediaUrl } from "@/lib/media";
+import { PrivateStorageImage } from "@/components/admin/PrivateStorageImage";
 import { toast } from "sonner";
 
 /**
@@ -62,10 +62,14 @@ export function ImageManager({
       </span>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {paths.map((p) => {
-          const url = mediaUrl(p);
           return (
             <span key={p} className="relative overflow-hidden rounded-xl border border-border">
-              {url && <img src={url} alt="" className="h-20 w-28 object-cover" />}
+              <PrivateStorageImage
+                bucket="letter-images"
+                path={p}
+                alt=""
+                className="h-20 w-28 object-cover"
+              />
               <button
                 type="button"
                 aria-label="Remove image"

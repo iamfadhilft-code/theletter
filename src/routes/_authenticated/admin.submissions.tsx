@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/shared";
-import { mediaUrl } from "@/lib/media";
+import { PrivateStorageImage } from "@/components/admin/PrivateStorageImage";
 import { uniqueSlug, formatDate } from "@/lib/slugify";
 import type { SubmissionRow } from "@/lib/types";
 import { Inbox, Check, X, Trash2, Loader2, Eye, MailOpen, FileText } from "lucide-react";
@@ -280,15 +280,15 @@ function SubmissionDialog({
             {(submission.image_urls ?? [])
               .filter(Boolean)
               .map((p, i) => {
-                const url = mediaUrl(p);
-                return url ? (
-                  <img
+                return (
+                  <PrivateStorageImage
                     key={i}
-                    src={url}
+                    bucket="submission-files"
+                    path={p}
                     alt=""
                     className="h-20 w-28 rounded-xl border border-border object-cover"
                   />
-                ) : null;
+                );
               })}
           </div>
         )}

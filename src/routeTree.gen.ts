@@ -18,6 +18,7 @@ import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as ThoughtRouteImport } from './routes/thought'
 import { Route as WinnersRouteImport } from './routes/winners'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as ApiSubmissionsRouteImport } from './routes/api/submissions'
 import { Route as BlogsIndexRouteImport } from './routes/blogs.index'
 import { Route as BlogsSlugRouteImport } from './routes/blogs.$slug'
 import { Route as ProfilesIndexRouteImport } from './routes/profiles.index'
@@ -73,6 +74,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiSubmissionsRoute = ApiSubmissionsRouteImport.update({
+  id: '/api/submissions',
+  path: '/api/submissions',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const BlogsIndexRoute = BlogsIndexRouteImport.update({
   id: '/blogs/',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/thought': typeof ThoughtRoute
   '/winners': typeof WinnersRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api/submissions': typeof ApiSubmissionsRoute
   '/blogs/$slug': typeof BlogsSlugRoute
   '/profiles/$id': typeof ProfilesIdRoute
   '/blogs/': typeof BlogsIndexRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/thought': typeof ThoughtRoute
   '/winners': typeof WinnersRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api/submissions': typeof ApiSubmissionsRoute
   '/blogs/$slug': typeof BlogsSlugRoute
   '/profiles/$id': typeof ProfilesIdRoute
   '/blogs': typeof BlogsIndexRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/thought': typeof ThoughtRoute
   '/winners': typeof WinnersRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api/submissions': typeof ApiSubmissionsRoute
   '/blogs/$slug': typeof BlogsSlugRoute
   '/profiles/$id': typeof ProfilesIdRoute
   '/blogs/': typeof BlogsIndexRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/thought'
     | '/winners'
     | '/admin'
+    | '/api/submissions'
     | '/blogs/$slug'
     | '/profiles/$id'
     | '/blogs/'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/thought'
     | '/winners'
     | '/admin'
+    | '/api/submissions'
     | '/blogs/$slug'
     | '/profiles/$id'
     | '/blogs'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/thought'
     | '/winners'
     | '/_authenticated/admin'
+    | '/api/submissions'
     | '/blogs/$slug'
     | '/profiles/$id'
     | '/blogs/'
@@ -276,6 +288,7 @@ export interface RootRouteChildren {
   SubmitRoute: typeof SubmitRoute
   ThoughtRoute: typeof ThoughtRoute
   WinnersRoute: typeof WinnersRoute
+  ApiSubmissionsRoute: typeof ApiSubmissionsRoute
   BlogsSlugRoute: typeof BlogsSlugRoute
   ProfilesIdRoute: typeof ProfilesIdRoute
   BlogsIndexRoute: typeof BlogsIndexRoute
@@ -347,6 +360,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/submissions': {
+      id: '/api/submissions'
+      path: '/api/submissions'
+      fullPath: '/api/submissions'
+      preLoaderRoute: typeof ApiSubmissionsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/blogs/': {
       id: '/blogs/'
@@ -469,6 +489,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubmitRoute: SubmitRoute,
   ThoughtRoute: ThoughtRoute,
   WinnersRoute: WinnersRoute,
+  ApiSubmissionsRoute: ApiSubmissionsRoute,
   BlogsSlugRoute: BlogsSlugRoute,
   ProfilesIdRoute: ProfilesIdRoute,
   BlogsIndexRoute: BlogsIndexRoute,

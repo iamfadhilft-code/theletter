@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Send, CheckCircle2, ImagePlus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -58,40 +57,30 @@ function SubmitPage() {
     setFiles((prev) => [...prev, ...picked]);
   };
 
-  const uploadImages = async (): Promise<string[] | null> => {
-    const urls: string[] = [];
-    for (const [i, file] of files.entries()) {
-      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const path = `submissions/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error } = await supabase.storage.from("submission-files").upload(path, file);
-      if (error) {
-        toast.error(`Image upload failed: ${error.message}`);
-        return null;
-      }
-      urls.push(path);
-    }
-    return urls;
-  };
-
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const imageUrls = await uploadImages();
-      if (imageUrls === null) return;
-      const { error } = await supabase.from("submissions").insert({
-        title,
-        description: description || null,
-        content,
-        author_name: authorName,
-        author_email: authorEmail,
-        image_urls: imageUrls.length ? imageUrls : [],
-        status: "pending",
+      const formData = new FormData();
+      formData.set("title", title);
+      formData.set("author_name", authorName);
+      formData.set("author_email", authorEmail);
+      formData.set("description", description);
+      formData.set("content", content);
+      for (const file of files) formData.append("images", file);
+
+      const response = await fetch("/api/submissions", {
+        method: "POST",
+        body: formData,
       });
-      if (error) throw error;
+      if (!response.ok) {
+        const result = (await response.json().catch(() => null)) as { error?: string } | null;
+        toast.error(result?.error ?? "Submission failed — please try again");
+        return;
+      }
       setDone(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Submission failed — please try again");
+    } catch {
+      toast.error("Submission failed — please try again");
     } finally {
       setBusy(false);
     }

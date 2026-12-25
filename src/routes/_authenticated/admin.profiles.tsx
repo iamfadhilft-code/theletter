@@ -3,8 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageManager } from "@/components/admin/ImageManager";
+import { PrivateStorageImage } from "@/components/admin/PrivateStorageImage";
 import { EmptyState } from "@/components/shared";
-import { mediaUrl } from "@/lib/media";
 import { uniqueSlug } from "@/lib/slugify";
 import type { ProfileRow } from "@/lib/types";
 import { Plus, Pencil, Trash2, Loader2, UsersRound, Eye, EyeOff, Star } from "lucide-react";
@@ -144,14 +144,20 @@ function AdminProfiles() {
       ) : (
         <ul className="mt-6 space-y-2">
           {profiles.map((p) => {
-            const photo = mediaUrl(p.photo_url);
             return (
               <li
                 key={p.id}
                 className="flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3"
               >
                 <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary-soft text-sm font-bold text-primary">
-                  {photo ? <img src={photo} alt="" className="size-full object-cover" /> : initials(p.full_name)}
+                  {p.photo_url ? (
+                    <PrivateStorageImage
+                      bucket="letter-images"
+                      path={p.photo_url}
+                      alt=""
+                      className="size-full object-cover"
+                    />
+                  ) : initials(p.full_name)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{p.full_name}</p>

@@ -3,8 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageManager } from "@/components/admin/ImageManager";
+import { PrivateStorageImage } from "@/components/admin/PrivateStorageImage";
 import { EmptyState } from "@/components/shared";
-import { mediaUrl } from "@/lib/media";
 import { uniqueSlug, formatDate } from "@/lib/slugify";
 import type { BlogRow, ProfileRow, ContentStatus } from "@/lib/types";
 import { Plus, Pencil, Trash2, Loader2, Newspaper, Eye, EyeOff, Star } from "lucide-react";
@@ -183,14 +183,18 @@ function AdminBlogs() {
       ) : (
         <ul className="mt-6 space-y-2">
           {blogs.map((b) => {
-            const cover = mediaUrl(b.cover_image_url);
             return (
               <li
                 key={b.id}
                 className="flex items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3"
               >
                 <div className="hidden size-12 shrink-0 overflow-hidden rounded-xl bg-secondary sm:block">
-                  {cover && <img src={cover} alt="" className="size-full object-cover" />}
+                  <PrivateStorageImage
+                    bucket="letter-images"
+                    path={b.cover_image_url}
+                    alt=""
+                    className="size-full object-cover"
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{b.title}</p>

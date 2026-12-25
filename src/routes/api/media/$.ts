@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 /**
- * Same-origin media proxy for the private `letter-images` storage bucket.
- * Anonymous read access to this bucket is granted by its storage policy, so
- * the publishable key is sufficient — no secrets are involved here.
+ * Public media gateway. Private editorial files are returned only when a
+ * published or active record references their exact storage path.
  */
 export const Route = createFileRoute("/api/media/$")({
   server: {
@@ -14,31 +13,71 @@ export const Route = createFileRoute("/api/media/$")({
         const path = rest.join("/");
 
         if (!path || !/^[\w][\w\-./]*$/.test(path) || path.includes("..")) {
-          return new Response("Bad request", { status: 400 });
+          return new Response("Not found", { status: 404 });
         }
-        if (bucket !== "letter-images" && bucket !== "submission-files") {
-          return new Response("Bad request", { status: 400 });
-        }
-
-        const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-        const base = process.env["SUPABASE_URL"];
-        if (!key || !base) {
-          return new Response("Server misconfigured", { status: 500 });
+        if (bucket !== "letter-images") {
+          return new Response("Not found", { status: 404 });
         }
 
-        const upstream = await fetch(
-          `${base.replace(/\/+$/, "")}/storage/v1/object/${bucket}/${path}`,
-          { headers: { apikey: key } },
-        );
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const candidates = [
+          path,
+          `letter-images/${path}`,
+          `/letter-images/${path}`,
+          `/api/media/letter-images/${path}`,
+        ];
 
-        if (!upstream.ok) {
-          return new Response("Not found", { status: upstream.status === 400 ? 404 : upstream.status });
+        const [blogCover, blogGallery, profilePhoto, winnerPhoto] = await Promise.all([
+          supabaseAdmin
+            .from("blogs")
+            .select("id")
+            .eq("status", "published")
+            .in("cover_image_url", candidates)
+            .limit(1)
+            .maybeSingle(),
+          supabaseAdmin
+            .from("blogs")
+            .select("id")
+            .eq("status", "published")
+            .overlaps("image_urls", candidates)
+            .limit(1)
+            .maybeSingle(),
+          supabaseAdmin
+            .from("profiles")
+            .select("id")
+            .eq("active", true)
+            .in("photo_url", candidates)
+            .limit(1)
+            .maybeSingle(),
+          supabaseAdmin
+            .from("winners")
+            .select("id")
+            .eq("active", true)
+            .in("photo_url", candidates)
+            .limit(1)
+            .maybeSingle(),
+        ]);
+
+        if (
+          blogCover.error ||
+          blogGallery.error ||
+          profilePhoto.error ||
+          winnerPhoto.error ||
+          !(blogCover.data || blogGallery.data || profilePhoto.data || winnerPhoto.data)
+        ) {
+          return new Response("Not found", { status: 404 });
         }
 
-        return new Response(upstream.body, {
+        const { data: image, error } = await supabaseAdmin.storage.from(bucket).download(path);
+        if (error || !image) {
+          return new Response("Not found", { status: 404 });
+        }
+
+        return new Response(image, {
           headers: {
-            "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
-            "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400",
+            "Content-Type": image.type || "application/octet-stream",
+            "Cache-Control": "public, max-age=60, stale-while-revalidate=120",
+            "X-Content-Type-Options": "nosniff",
           },
         });
       },
