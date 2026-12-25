@@ -34,28 +34,28 @@ function lastmod(row: Row): string {
   return escapeXml(str(row, "updated_at") || str(row, "created_at"));
 }
 
-async function buildSitemap(origin: string): Promise<string> {
-  const staticPaths = ["", "/blogs", "/profiles", "/thought", "/winners", "/submit", "/search"];
-  const urls: string[] = staticPaths.map((p) => `  <url><loc>${origin}${p}</loc></url>`);
+function sitemapEntry(url: string, row?: Row): string {
+  const modified = row ? lastmod(row) : "";
+  const lastmodTag = modified ? `<lastmod>${modified}</lastmod>` : "";
+  return `  <url><loc>${escapeXml(url)}</loc>${lastmodTag}</url>`;
+}
 
-  const [blogs, profiles, thoughts, winners] = await Promise.all([
+async function buildSitemap(origin: string): Promise<string> {
+  const staticPaths = ["", "/blogs", "/profiles", "/thought", "/winners"];
+  const urls: string[] = staticPaths.map((path) => sitemapEntry(`${origin}${path}`));
+
+  const [blogs, profiles] = await Promise.all([
     readRows("blogs", "status=eq.published", "slug,updated_at,created_at"),
-    readRows("profiles", "is_active=eq.true", "id,updated_at,created_at"),
-    readRows("thoughts", "is_published=eq.true", "id,updated_at,created_at"),
-    readRows("winners", "is_active=eq.true", "id,updated_at,created_at"),
+    readRows("profiles", "active=eq.true", "id,updated_at,created_at"),
   ]);
 
   for (const b of blogs) {
-    urls.push(`  <url><loc>${origin}/blogs/${escapeXml(str(b, "slug"))}</loc><lastmod>${lastmod(b)}</lastmod></url>`);
+    const slug = str(b, "slug");
+    if (slug) urls.push(sitemapEntry(`${origin}/blogs/${encodeURIComponent(slug)}`, b));
   }
   for (const p of profiles) {
-    urls.push(`  <url><loc>${origin}/profiles/${str(p, "id")}</loc><lastmod>${lastmod(p)}</lastmod></url>`);
-  }
-  for (const t of thoughts) {
-    urls.push(`  <url><loc>${origin}/thought#t-${str(t, "id")}</loc><lastmod>${lastmod(t)}</lastmod></url>`);
-  }
-  for (const w of winners) {
-    urls.push(`  <url><loc>${origin}/winners#w-${str(w, "id")}</loc><lastmod>${lastmod(w)}</lastmod></url>`);
+    const id = str(p, "id");
+    if (id) urls.push(sitemapEntry(`${origin}/profiles/${encodeURIComponent(id)}`, p));
   }
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
