@@ -27,6 +27,7 @@ export type Database = {
           featured: boolean
           id: string
           image_urls: string[] | null
+          publication_type: string
           published_at: string | null
           short_description: string | null
           slug: string
@@ -48,6 +49,7 @@ export type Database = {
           featured?: boolean
           id?: string
           image_urls?: string[] | null
+          publication_type?: string
           published_at?: string | null
           short_description?: string | null
           slug: string
@@ -68,6 +70,7 @@ export type Database = {
           featured?: boolean
           id?: string
           image_urls?: string[] | null
+          publication_type?: string
           published_at?: string | null
           short_description?: string | null
           slug?: string
