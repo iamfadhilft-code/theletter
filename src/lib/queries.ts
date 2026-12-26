@@ -4,6 +4,7 @@ import {
   BLOG_AUTHOR_SELECT,
   type BlogRow,
   type ProfileRow,
+  type PublicationType,
   type ThoughtRow,
   type WinnerRow,
 } from "./types";
@@ -29,16 +30,22 @@ function blogTextFilter(q: string): string | null {
 export interface BlogsPage {
   q?: string | undefined;
   category?: string | undefined;
+  publicationType?: PublicationType | undefined;
 }
 
 // Plain options object (not queryOptions) so useInfiniteQuery can infer pageParam types.
-export const publishedBlogsInfinite = ({ q, category }: BlogsPage) => ({
-  queryKey: ["blogs", "published", q ?? null, category ?? null] as const,
+export const publishedBlogsInfinite = ({
+  q,
+  category,
+  publicationType = "blog",
+}: BlogsPage) => ({
+  queryKey: ["blogs", "published", publicationType, q ?? null, category ?? null] as const,
   queryFn: async ({ pageParam }: { pageParam: number }) => {
     let query = supabase
       .from("blogs")
       .select(BLOG_AUTHOR_SELECT)
-      .eq("status", "published");
+      .eq("status", "published")
+      .eq("publication_type", publicationType);
     const filter = q ? blogTextFilter(q) : null;
     if (filter) query = query.or(filter);
     if (category) query = query.eq("category", category);
@@ -53,18 +60,22 @@ export const publishedBlogsInfinite = ({ q, category }: BlogsPage) => ({
     last.length === PAGE_SIZE ? all.length : undefined,
 });
 
-export const blogCategories = queryOptions({
-  queryKey: ["blogs", "categories"],
-  queryFn: async () => {
-    const { data, error } = await supabase
-      .from("blogs")
-      .select("category")
-      .eq("status", "published")
-      .not("category", "is", null);
-    if (error) throw error;
-    return Array.from(new Set((data as { category: string }[]).map((r) => r.category))).sort();
-  },
-});
+export const publicationCategories = (publicationType: PublicationType = "blog") =>
+  queryOptions({
+    queryKey: ["blogs", "categories", publicationType],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("blogs")
+        .select("category")
+        .eq("status", "published")
+        .eq("publication_type", publicationType)
+        .not("category", "is", null);
+      if (error) throw error;
+      return Array.from(new Set((data as { category: string }[]).map((r) => r.category))).sort();
+    },
+  });
+
+export const blogCategories = publicationCategories("blog");
 
 export const blogBySlug = (slug: string) =>
   queryOptions({
@@ -82,14 +93,18 @@ export const blogBySlug = (slug: string) =>
     },
   });
 
-export const latestBlogs = (limit: number) =>
+export const latestBlogs = (limit: number, publicationType: PublicationType | "all" = "blog") =>
   queryOptions({
-    queryKey: ["blogs", "latest", limit],
+    queryKey: ["blogs", "latest", publicationType, limit],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("blogs")
         .select(BLOG_AUTHOR_SELECT)
-        .eq("status", "published")
+        .eq("status", "published");
+      if (publicationType !== "all") {
+        query = query.eq("publication_type", publicationType);
+      }
+      const { data, error } = await query
         .order("published_at", { ascending: false, nullsFirst: false })
         .limit(limit);
       if (error) throw error;
@@ -97,14 +112,15 @@ export const latestBlogs = (limit: number) =>
     },
   });
 
-export const featuredBlogs = (limit: number) =>
+export const featuredBlogs = (limit: number, publicationType: PublicationType = "blog") =>
   queryOptions({
-    queryKey: ["blogs", "featured", limit],
+    queryKey: ["blogs", "featured", publicationType, limit],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("blogs")
         .select(BLOG_AUTHOR_SELECT)
         .eq("status", "published")
+        .eq("publication_type", publicationType)
         .eq("featured", true)
         .order("sort_order", { ascending: true })
         .limit(limit);
@@ -113,14 +129,19 @@ export const featuredBlogs = (limit: number) =>
     },
   });
 
-export const relatedBlogs = (blogId: string, category: string | null) =>
+export const relatedBlogs = (
+  blogId: string,
+  category: string | null,
+  publicationType: PublicationType = "blog",
+) =>
   queryOptions({
-    queryKey: ["blogs", "related", blogId, category],
+    queryKey: ["blogs", "related", publicationType, blogId, category],
     queryFn: async () => {
       let query = supabase
         .from("blogs")
         .select(BLOG_AUTHOR_SELECT)
         .eq("status", "published")
+        .eq("publication_type", publicationType)
         .neq("id", blogId)
         .limit(3);
       if (category) query = query.eq("category", category);
@@ -128,11 +149,12 @@ export const relatedBlogs = (blogId: string, category: string | null) =>
         .order("published_at", { ascending: false, nullsFirst: false });
       if (error) throw error;
       if (category && data.length === 0) {
-        // fall back to recent articles from any category
+        // fall back to recent articles from any category within the same section
         const { data: fallback, error: fallbackError } = await supabase
           .from("blogs")
           .select(BLOG_AUTHOR_SELECT)
           .eq("status", "published")
+          .eq("publication_type", publicationType)
           .neq("id", blogId)
           .order("published_at", { ascending: false, nullsFirst: false })
           .limit(3);

@@ -6,6 +6,7 @@ import { BlogCard } from "@/components/BlogCard";
 import { blogBySlug, relatedBlogs } from "@/lib/queries";
 import { mediaUrl } from "@/lib/media";
 import { formatDate } from "@/lib/slugify";
+import { PUBLICATION_META } from "@/lib/types";
 import { CalendarDays, UserRound, ArrowLeft, Newspaper } from "lucide-react";
 import { EmptyState } from "@/components/shared";
 
@@ -90,7 +91,11 @@ function Gallery({ urls }: { urls: string[] }) {
 function ArticlePage() {
   const { slug } = Route.useParams();
   const { data: blog } = useSuspenseQuery(blogBySlug(slug));
-  const { data: related } = useSuspenseQuery(relatedBlogs(blog.id, blog.category));
+  const publicationType = blog.publication_type ?? "blog";
+  const meta = PUBLICATION_META[publicationType];
+  const { data: related } = useSuspenseQuery(
+    relatedBlogs(blog.id, blog.category, publicationType),
+  );
 
   const cover = mediaUrl(blog.cover_image_url);
   const gallery = (blog.image_urls ?? []).filter(Boolean);
@@ -99,17 +104,24 @@ function ArticlePage() {
     <SiteLayout>
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <Link
-          to="/blogs"
+          to={meta.route}
           className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary"
         >
-          <ArrowLeft className="size-4" /> All blogs
+          <ArrowLeft className="size-4" /> All {meta.plural.toLowerCase()}
         </Link>
 
-        {blog.category && (
-          <span className="mt-6 inline-flex rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
-            {blog.category}
-          </span>
-        )}
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          {publicationType !== "blog" && (
+            <span className="inline-flex rounded-full border border-primary/35 bg-primary-soft px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
+              {meta.label}
+            </span>
+          )}
+          {blog.category && (
+            <span className="inline-flex rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
+              {blog.category}
+            </span>
+          )}
+        </div>
         <h1 className="font-display mt-4 text-3xl leading-tight text-ink sm:text-5xl">
           {blog.title}
         </h1>
@@ -152,7 +164,16 @@ function ArticlePage() {
 
       {related.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-          <SectionHeading eyebrow="Keep reading" title="Related letters" />
+          <SectionHeading
+            eyebrow="Keep reading"
+            title={
+              publicationType === "newspaper"
+                ? "Related news"
+                : publicationType === "magazine"
+                  ? "More from the magazine"
+                  : "Related letters"
+            }
+          />
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((b) => (
               <BlogCard key={b.id} blog={b} />

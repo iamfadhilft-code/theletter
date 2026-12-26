@@ -7,6 +7,8 @@ import { SITE_NAME } from "@/lib/media";
 const NAV = [
   { label: "Home", to: "/" },
   { label: "Blogs", to: "/blogs" },
+  { label: "News", to: "/news" },
+  { label: "Magazine", to: "/magazine" },
   { label: "Profiles", to: "/profiles" },
   { label: "Thought", to: "/thought" },
   { label: "Winners", to: "/winners" },
@@ -54,15 +56,15 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-0.5 md:flex lg:gap-1" aria-label="Main navigation">
           {NAV.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               className={
                 isActive(item.to)
-                  ? "rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors"
-                  : "rounded-full px-4 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
+                  ? "whitespace-nowrap rounded-full bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-colors lg:px-4"
+                  : "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground lg:px-4"
               }
             >
               {item.label}

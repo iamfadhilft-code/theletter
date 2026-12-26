@@ -5,7 +5,7 @@ import { SectionHeading, EmptyState } from "@/components/shared";
 import { BlogCard } from "@/components/BlogCard";
 import { ProfileCard, ThoughtCard, WinnerCard } from "@/components/Cards";
 import { featuredBlogs, latestBlogs, activeProfiles, publishedThoughts, activeWinners } from "@/lib/queries";
-import { Send, Newspaper, Quote } from "lucide-react";
+import { Send, Newspaper, BookOpen, Quote } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -35,6 +35,8 @@ function Home() {
       <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6">
         <FeaturedSection />
         <LatestSection />
+        <NewsSection />
+        <MagazineSection />
         <ProfilesSection />
         <ThoughtSection />
         <WinnersSection />
@@ -64,7 +66,7 @@ function Hero() {
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             to="/blogs"
-            className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-foreground transition-transform hover:scale-[1.03]"
+            className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-[#141c2f] transition-transform hover:scale-[1.03]"
           >
             <Newspaper className="size-4" /> Read the latest
           </Link>
@@ -126,6 +128,70 @@ function LatestSection() {
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {blogs.map((b) => (
             <BlogCard key={b.id} blog={b} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function NewsSection() {
+  const { data: stories } = useSuspenseQuery(latestBlogs(3, "newspaper"));
+  return (
+    <section>
+      <SectionHeading
+        eyebrow="Headlines & dispatches"
+        title="News"
+        action={
+          <Link to="/news" className="text-sm font-semibold text-primary hover:underline">
+            All news
+          </Link>
+        }
+      />
+      {stories.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            icon={<Newspaper className="size-6" />}
+            title="No news stories yet"
+            description="Fresh dispatches are on the way. Check back soon."
+          />
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {stories.map((story) => (
+            <BlogCard key={story.id} blog={story} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function MagazineSection() {
+  const { data: issues } = useSuspenseQuery(latestBlogs(3, "magazine"));
+  return (
+    <section>
+      <SectionHeading
+        eyebrow="Curated editions"
+        title="Magazine"
+        action={
+          <Link to="/magazine" className="text-sm font-semibold text-primary hover:underline">
+            All issues
+          </Link>
+        }
+      />
+      {issues.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            icon={<BookOpen className="size-6" />}
+            title="No magazine issues yet"
+            description="Our first magazine edition is being crafted."
+          />
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {issues.map((issue) => (
+            <BlogCard key={issue.id} blog={issue} />
           ))}
         </div>
       )}
@@ -214,7 +280,7 @@ function SubmitCta() {
       </p>
       <Link
         to="/submit"
-        className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-bold text-foreground transition-transform hover:scale-[1.03]"
+        className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-bold text-[#141c2f] transition-transform hover:scale-[1.03]"
       >
         <Send className="size-4" /> Submit your work
       </Link>

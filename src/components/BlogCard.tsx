@@ -1,11 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, UserRound } from "lucide-react";
-import type { BlogRow } from "@/lib/types";
+import { PUBLICATION_META, type BlogRow } from "@/lib/types";
 import { mediaUrl } from "@/lib/media";
 import { formatDate } from "@/lib/slugify";
 
-export function BlogCard({ blog, featured = false }: { blog: BlogRow; featured?: boolean }) {
+export function BlogCard({
+  blog,
+  featured = false,
+  showTypeBadge = false,
+}: {
+  blog: BlogRow;
+  featured?: boolean;
+  showTypeBadge?: boolean;
+}) {
   const cover = mediaUrl(blog.cover_image_url);
+  const typeLabel = PUBLICATION_META[blog.publication_type ?? "blog"].label;
 
   return (
     <Link
@@ -24,7 +33,7 @@ export function BlogCard({ blog, featured = false }: { blog: BlogRow; featured?:
         ) : (
           <div className="hero-gradient flex size-full items-center justify-center">
             <span className="font-display text-2xl uppercase text-white/90">
-              {blog.category ?? "The Letter"}
+              {blog.category ?? typeLabel}
             </span>
           </div>
         )}
@@ -36,10 +45,19 @@ export function BlogCard({ blog, featured = false }: { blog: BlogRow; featured?:
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        {blog.category && (
-          <span className="w-fit rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
-            {blog.category}
-          </span>
+        {(showTypeBadge || blog.category) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {showTypeBadge && (
+              <span className="w-fit rounded-full border border-primary/35 bg-primary-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                {typeLabel}
+              </span>
+            )}
+            {blog.category && (
+              <span className="w-fit rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
+                {blog.category}
+              </span>
+            )}
+          </div>
         )}
         <h3 className="font-display mt-3 text-lg leading-snug text-ink transition-colors group-hover:text-primary">
           {blog.title}

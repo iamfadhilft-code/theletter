@@ -25,6 +25,8 @@ export function SiteFooter() {
             {[
               { label: "Home", to: "/" },
               { label: "Blogs", to: "/blogs" },
+              { label: "News", to: "/news" },
+              { label: "Magazine", to: "/magazine" },
               { label: "Profiles", to: "/profiles" },
               { label: "Thought", to: "/thought" },
               { label: "Winners", to: "/winners" },

@@ -33,7 +33,7 @@ function SearchPage() {
   const { q } = Route.useSearch();
   const term = (q ?? "").trim().toLowerCase();
 
-  const { data: blogs } = useSuspenseQuery(latestBlogs(50));
+  const { data: blogs } = useSuspenseQuery(latestBlogs(50, "all"));
   const { data: profiles } = useSuspenseQuery(activeProfiles(200));
   const { data: winners } = useSuspenseQuery(activeWinners(200));
 
@@ -85,10 +85,12 @@ function SearchPage() {
           <div className="mt-10 space-y-12">
             {foundBlogs.length > 0 && (
               <section>
-                <h2 className="font-display text-xl text-ink">Letters ({Math.min(foundBlogs.length, PAGE_SIZE)})</h2>
+                <h2 className="font-display text-xl text-ink">
+                  Letters, news & magazine ({Math.min(foundBlogs.length, PAGE_SIZE)})
+                </h2>
                 <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {foundBlogs.slice(0, PAGE_SIZE).map((b) => (
-                    <BlogCard key={b.id} blog={b} />
+                    <BlogCard key={b.id} blog={b} showTypeBadge />
                   ))}
                 </div>
               </section>

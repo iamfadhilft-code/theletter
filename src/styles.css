@@ -6,7 +6,7 @@
 
 /*
  * THE LETTER — design system
- * Pale blue canvas, white rounded cards, dark navy type, bright orange accent.
+ * Deep navy canvas, elevated dark slate cards, crisp light type, bright orange accent.
  */
 
 @theme inline {
@@ -45,69 +45,44 @@
   --color-hero-to: var(--hero-to);
 }
 
-:root {
+:root,
+.dark {
   --radius: 0.75rem;
 
-  /* Pale blue canvas */
-  --background: oklch(0.958 0.015 233);
-  /* Dark navy typography */
-  --foreground: oklch(0.24 0.042 258);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.042 258);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.042 258);
+  /* Deep dark navy canvas */
+  --background: oklch(0.155 0.025 256);
+  /* Crisp light typography */
+  --foreground: oklch(0.955 0.006 240);
+  --card: oklch(0.205 0.03 256);
+  --card-foreground: oklch(0.955 0.006 240);
+  --popover: oklch(0.205 0.03 256);
+  --popover-foreground: oklch(0.955 0.006 240);
 
   /* Bright orange accent (#FF650A) */
-  --primary: oklch(0.677 0.208 42.5);
-  --primary-foreground: oklch(0.99 0.002 85);
-  --primary-soft: oklch(0.952 0.032 60);
+  --primary: oklch(0.69 0.195 43);
+  --primary-foreground: oklch(0.14 0.02 45);
+  --primary-soft: oklch(0.27 0.055 44);
 
-  --secondary: oklch(0.945 0.017 233);
-  --secondary-foreground: oklch(0.3 0.042 258);
-  --muted: oklch(0.945 0.017 233);
-  --muted-foreground: oklch(0.532 0.03 255);
-  --accent: oklch(0.952 0.032 60);
-  --accent-foreground: oklch(0.42 0.14 42);
+  --secondary: oklch(0.255 0.028 256);
+  --secondary-foreground: oklch(0.94 0.008 240);
+  --muted: oklch(0.255 0.028 256);
+  --muted-foreground: oklch(0.71 0.02 252);
+  --accent: oklch(0.27 0.055 44);
+  --accent-foreground: oklch(0.86 0.1 58);
 
-  --destructive: oklch(0.577 0.215 27.3);
-  --destructive-foreground: oklch(0.99 0.002 85);
-
-  --border: oklch(0.912 0.018 240);
-  --input: oklch(0.945 0.017 233);
-  --ring: oklch(0.677 0.208 42.5);
-
-  /* Hero gradient stops (dark roast -> orange) */
-  --hero-from: oklch(0.27 0.077 45);
-  --hero-to: oklch(0.71 0.185 43);
-
-  /* Slightly deeper navy for display headings */
-  --ink: oklch(0.22 0.045 257);
-}
-
-.dark {
-  --background: oklch(0.18 0.03 256);
-  --foreground: oklch(0.96 0.006 240);
-  --card: oklch(0.23 0.035 256);
-  --card-foreground: oklch(0.96 0.006 240);
-  --popover: oklch(0.23 0.035 256);
-  --popover-foreground: oklch(0.96 0.006 240);
-  --primary: oklch(0.70 0.19 43);
-  --primary-foreground: oklch(0.15 0.02 45);
-  --primary-soft: oklch(0.28 0.05 45);
-  --secondary: oklch(0.28 0.03 256);
-  --secondary-foreground: oklch(0.96 0.006 240);
-  --muted: oklch(0.28 0.03 256);
-  --muted-foreground: oklch(0.68 0.02 255);
-  --accent: oklch(0.28 0.05 45);
-  --accent-foreground: oklch(0.85 0.1 60);
   --destructive: oklch(0.65 0.19 25);
   --destructive-foreground: oklch(0.98 0.002 85);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.70 0.19 43);
-  --ink: oklch(0.98 0.004 240);
+
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.69 0.195 43);
+
+  /* Hero gradient stops (dark roast -> orange) */
   --hero-from: oklch(0.22 0.07 45);
-  --hero-to: oklch(0.66 0.18 43);
+  --hero-to: oklch(0.66 0.185 43);
+
+  /* Bright crisp white for display headings */
+  --ink: oklch(0.98 0.004 240);
 }
 
 @layer base {
@@ -117,6 +92,7 @@
 
   html {
     scroll-behavior: smooth;
+    color-scheme: dark;
   }
 
   body {
@@ -150,8 +126,8 @@
 
 @utility card-shadow {
   box-shadow:
-    0 1px 2px oklch(0.24 0.042 258 / 0.05),
-    0 12px 32px -18px oklch(0.24 0.042 258 / 0.18);
+    0 1px 2px oklch(0 0 0 / 0.28),
+    0 16px 36px -20px oklch(0 0 0 / 0.55);
 }
 
 /* Article typography */

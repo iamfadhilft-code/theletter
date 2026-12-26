@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Newspaper, UsersRound, Quote, Award, Inbox } from "lucide-react";
+import { FileText, Newspaper, BookOpen, UsersRound, Quote, Award, Inbox } from "lucide-react";
 import { formatDate } from "@/lib/slugify";
 
 export const Route = createFileRoute("/_authenticated/admin/dashboard")({
@@ -9,14 +9,14 @@ export const Route = createFileRoute("/_authenticated/admin/dashboard")({
   component: AdminDashboard,
 });
 
-// Table names come from callers, so go through a loosely-typed client here.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function count(table: string, filters?: Record<string, unknown>) {
-  const client = supabase as any;
-  let query = client.from(table).select("id", { count: "exact", head: true });
-  if (filters) for (const [k, v] of Object.entries(filters)) query = query.eq(k, v);
-  const { count: c } = await query;
-  return c ?? 0;
+async function countPublications(publicationType: "blog" | "newspaper" | "magazine", status?: "published") {
+  let query = supabase
+    .from("blogs")
+    .select("id", { count: "exact", head: true })
+    .eq("publication_type", publicationType);
+  if (status) query = query.eq("status", status);
+  const { count } = await query;
+  return count ?? 0;
 }
 
 const statsQuery = {
@@ -25,34 +25,46 @@ const statsQuery = {
     const [
       blogsTotal,
       blogsPublished,
-      profilesTotal,
-      thoughtsTotal,
-      winnersTotal,
-      pendingSubmissions,
-      submissionsTotal,
+      newsTotal,
+      newsPublished,
+      magazineTotal,
+      magazinePublished,
+      profilesRes,
+      thoughtsRes,
+      winnersRes,
+      pendingSubmissionsRes,
+      submissionsRes,
+      recentRes,
     ] = await Promise.all([
-      count("blogs"),
-      count("blogs", { status: "published" }),
-      count("profiles"),
-      count("thoughts"),
-      count("winners"),
-      count("submissions", { status: "pending" }),
-      count("submissions"),
+      countPublications("blog"),
+      countPublications("blog", "published"),
+      countPublications("newspaper"),
+      countPublications("newspaper", "published"),
+      countPublications("magazine"),
+      countPublications("magazine", "published"),
+      supabase.from("profiles").select("id", { count: "exact", head: true }),
+      supabase.from("thoughts").select("id", { count: "exact", head: true }),
+      supabase.from("winners").select("id", { count: "exact", head: true }),
+      supabase
+        .from("submissions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending"),
+      supabase.from("submissions").select("id", { count: "exact", head: true }),
+      supabase.from("submissions").select("*").order("created_at", { ascending: false }).limit(5),
     ]);
-    const { data: recent } = await supabase
-      .from("submissions")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(5);
     return {
       blogsTotal,
       blogsPublished,
-      profilesTotal,
-      thoughtsTotal,
-      winnersTotal,
-      pendingSubmissions,
-      submissionsTotal,
-      recent: recent ?? [],
+      newsTotal,
+      newsPublished,
+      magazineTotal,
+      magazinePublished,
+      profilesTotal: profilesRes.count ?? 0,
+      thoughtsTotal: thoughtsRes.count ?? 0,
+      winnersTotal: winnersRes.count ?? 0,
+      pendingSubmissions: pendingSubmissionsRes.count ?? 0,
+      submissionsTotal: submissionsRes.count ?? 0,
+      recent: recentRes.data ?? [],
     };
   },
 };
@@ -61,11 +73,55 @@ function AdminDashboard() {
   const { data } = useSuspenseQuery(statsQuery);
 
   const cards = [
-    { label: "Blogs", value: data.blogsTotal, sub: `${data.blogsPublished} published`, icon: Newspaper, to: "/admin/blogs" },
-    { label: "Profiles", value: data.profilesTotal, sub: "writers & voices", icon: UsersRound, to: "/admin/profiles" },
-    { label: "Thoughts", value: data.thoughtsTotal, sub: "one-liners", icon: Quote, to: "/admin/thoughts" },
-    { label: "Winners", value: data.winnersTotal, sub: "awarded", icon: Award, to: "/admin/winners" },
-    { label: "Pending submissions", value: data.pendingSubmissions, sub: `${data.submissionsTotal} total`, icon: Inbox, to: "/admin/submissions" },
+    {
+      label: "Blogs",
+      value: data.blogsTotal,
+      sub: `${data.blogsPublished} published`,
+      icon: FileText,
+      to: "/admin/blogs",
+    },
+    {
+      label: "News",
+      value: data.newsTotal,
+      sub: `${data.newsPublished} published`,
+      icon: Newspaper,
+      to: "/admin/news",
+    },
+    {
+      label: "Magazine",
+      value: data.magazineTotal,
+      sub: `${data.magazinePublished} published`,
+      icon: BookOpen,
+      to: "/admin/magazine",
+    },
+    {
+      label: "Profiles",
+      value: data.profilesTotal,
+      sub: "writers & voices",
+      icon: UsersRound,
+      to: "/admin/profiles",
+    },
+    {
+      label: "Thoughts",
+      value: data.thoughtsTotal,
+      sub: "one-liners",
+      icon: Quote,
+      to: "/admin/thoughts",
+    },
+    {
+      label: "Winners",
+      value: data.winnersTotal,
+      sub: "awarded",
+      icon: Award,
+      to: "/admin/winners",
+    },
+    {
+      label: "Pending submissions",
+      value: data.pendingSubmissions,
+      sub: `${data.submissionsTotal} total`,
+      icon: Inbox,
+      to: "/admin/submissions",
+    },
   ];
 
   return (

@@ -1,5 +1,20 @@
 export type ContentStatus = "draft" | "published";
 export type SubmissionStatus = "pending" | "approved" | "rejected";
+export type PublicationType = "blog" | "newspaper" | "magazine";
+
+export const PUBLICATION_META: Record<
+  PublicationType,
+  {
+    label: string;
+    plural: string;
+    route: "/blogs" | "/news" | "/magazine";
+    adminRoute: "/admin/blogs" | "/admin/news" | "/admin/magazine";
+  }
+> = {
+  blog: { label: "Blog", plural: "Blogs", route: "/blogs", adminRoute: "/admin/blogs" },
+  newspaper: { label: "News", plural: "News", route: "/news", adminRoute: "/admin/news" },
+  magazine: { label: "Magazine", plural: "Magazine", route: "/magazine", adminRoute: "/admin/magazine" },
+};
 
 export interface ProfileRow {
   id: string;
@@ -25,6 +40,7 @@ export interface BlogRow {
   image_urls: string[] | null;
   author_id: string | null;
   category: string | null;
+  publication_type: PublicationType;
   status: ContentStatus;
   featured: boolean;
   sort_order: number;

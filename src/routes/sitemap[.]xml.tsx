@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getSupabasePublicConfig } from "@/integrations/supabase/public-config";
 
 // Public sitemap: an unauthenticated Data API read of published/active rows,
 // using the publishable key (sent as `apikey`, never admin credentials).
@@ -6,8 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 type Row = { [k: string]: unknown };
 
 async function readRows(table: string, filter: string, columns: string): Promise<Row[]> {
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  const base = process.env["SUPABASE_URL"];
+  const { publishableKey: key, url: base } = getSupabasePublicConfig();
   if (!key || !base) return [];
   const res = await fetch(
     `${base.replace(/\/+$/, "")}/rest/v1/${table}?select=${columns}&${filter}&limit=5000`,
@@ -41,7 +41,7 @@ function sitemapEntry(url: string, row?: Row): string {
 }
 
 async function buildSitemap(origin: string): Promise<string> {
-  const staticPaths = ["", "/blogs", "/profiles", "/thought", "/winners"];
+  const staticPaths = ["", "/blogs", "/news", "/magazine", "/profiles", "/thought", "/winners"];
   const urls: string[] = staticPaths.map((path) => sitemapEntry(`${origin}${path}`));
 
   const [blogs, profiles] = await Promise.all([

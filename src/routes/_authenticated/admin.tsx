@@ -3,7 +3,9 @@ import { createFileRoute, Link, Outlet, useLocation, useNavigate, redirect } fro
 import { supabase } from "@/integrations/supabase/client";
 import {
   LayoutDashboard,
+  FileText,
   Newspaper,
+  BookOpen,
   UsersRound,
   Quote,
   Award,
@@ -24,7 +26,9 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 const ADMIN_NAV = [
   { label: "Overview", to: "/admin/dashboard", icon: LayoutDashboard },
-  { label: "Blogs", to: "/admin/blogs", icon: Newspaper },
+  { label: "Blogs", to: "/admin/blogs", icon: FileText },
+  { label: "News", to: "/admin/news", icon: Newspaper },
+  { label: "Magazine", to: "/admin/magazine", icon: BookOpen },
   { label: "Profiles", to: "/admin/profiles", icon: UsersRound },
   { label: "Thoughts", to: "/admin/thoughts", icon: Quote },
   { label: "Winners", to: "/admin/winners", icon: Award },
