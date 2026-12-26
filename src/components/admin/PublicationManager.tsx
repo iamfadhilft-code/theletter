@@ -2,8 +2,10 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageManager } from "@/components/admin/ImageManager";
+import { PdfManager } from "@/components/admin/PdfManager";
 import { PrivateStorageImage } from "@/components/admin/PrivateStorageImage";
 import { EmptyState } from "@/components/shared";
+import { splitMagazineMedia } from "@/lib/media";
 import { uniqueSlug, formatDate } from "@/lib/slugify";
 import {
   PUBLICATION_META,
@@ -99,7 +101,20 @@ export function PublicationManager({
   const save = useMutation({
     mutationFn: async (form: PublicationForm) => {
       if (!form.title.trim()) throw new Error("Title is required");
-      if (!form.content.trim()) throw new Error("Content is required");
+      const { pdfRef, imagePaths } = splitMagazineMedia(form.image_urls);
+      const isMagazineWithMedia =
+        form.publication_type === "magazine" && (Boolean(pdfRef) || imagePaths.length > 0);
+      if (!form.content.trim() && !isMagazineWithMedia) {
+        throw new Error(
+          form.publication_type === "magazine"
+            ? "Add a PDF, magazine pages, or content text"
+            : "Content is required",
+        );
+      }
+      const combinedUrls =
+        form.publication_type === "magazine"
+          ? [...imagePaths, ...(pdfRef ? [pdfRef] : [])]
+          : imagePaths;
       const payload = {
         title: form.title.trim(),
         category: form.category.trim() || null,
@@ -107,7 +122,7 @@ export function PublicationManager({
         short_description: form.short_description.trim() || null,
         content: form.content,
         cover_image_url: form.cover_image_url,
-        image_urls: form.image_urls.length ? form.image_urls : [],
+        image_urls: combinedUrls,
         author_id: form.author_id,
         status: form.status,
         featured: form.featured,
@@ -224,6 +239,9 @@ export function PublicationManager({
                   <p className="text-xs text-muted-foreground">
                     {item.category ?? "Uncategorised"} ·{" "}
                     {item.published_at ? formatDate(item.published_at) : "Not published"}
+                    {publicationType === "magazine" &&
+                      splitMagazineMedia(item.image_urls).pdfRef &&
+                      " · PDF Flipbook"}
                   </p>
                 </div>
                 <span
@@ -360,6 +378,13 @@ function PublicationDialog({
   const set = <K extends keyof PublicationForm>(key: K, value: PublicationForm[K]) =>
     setF((prev) => ({ ...prev, [key]: value }));
 
+  const isMagazine = f.publication_type === "magazine";
+  const { pdfRef, imagePaths } = splitMagazineMedia(f.image_urls);
+  const setPdf = (nextPdf: string | null) =>
+    set("image_urls", [...imagePaths, ...(nextPdf ? [nextPdf] : [])]);
+  const setImages = (nextImages: string[]) =>
+    set("image_urls", [...nextImages, ...(pdfRef ? [pdfRef] : [])]);
+
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 backdrop-blur-sm">
       <div className="mx-auto my-6 w-full max-w-2xl rounded-3xl border border-border bg-card p-6 sm:p-8">
@@ -445,12 +470,16 @@ function PublicationDialog({
             />
           </label>
 
+          {isMagazine && <PdfManager value={pdfRef} onChange={setPdf} />}
+
           <label className="block">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Content * (HTML or plain paragraphs)
+              {isMagazine
+                ? "Editorial note (optional if PDF/pages added)"
+                : "Content * (HTML or plain paragraphs)"}
             </span>
             <textarea
-              rows={12}
+              rows={isMagazine ? 7 : 12}
               value={f.content}
               onChange={(e) => set("content", e.target.value)}
               className="mt-1.5 w-full resize-y rounded-xl border border-input bg-background px-3 py-2.5 font-mono text-xs leading-relaxed outline-none focus:border-primary"
@@ -464,10 +493,14 @@ function PublicationDialog({
           />
 
           <ImageManager
-            label="Additional images"
+            label={
+              isMagazine
+                ? "Magazine page images (also flips like a book if no PDF)"
+                : "Additional images"
+            }
             multiple
-            paths={f.image_urls}
-            onChange={(paths) => set("image_urls", paths)}
+            paths={imagePaths}
+            onChange={setImages}
           />
 
           <div className="grid gap-5 sm:grid-cols-2">

@@ -73,9 +73,11 @@ export const Route = createFileRoute("/api/media/$")({
           return new Response("Not found", { status: 404 });
         }
 
+        const isPdf = path.toLowerCase().endsWith(".pdf");
         return new Response(image, {
           headers: {
-            "Content-Type": image.type || "application/octet-stream",
+            "Content-Type": isPdf ? "application/pdf" : image.type || "application/octet-stream",
+            ...(isPdf ? { "Content-Disposition": "inline" } : {}),
             "Cache-Control": "public, max-age=60, stale-while-revalidate=120",
             "X-Content-Type-Options": "nosniff",
           },

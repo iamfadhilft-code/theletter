@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, UserRound } from "lucide-react";
+import { BookOpen, CalendarDays, UserRound } from "lucide-react";
 import { PUBLICATION_META, type BlogRow } from "@/lib/types";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, splitMagazineMedia } from "@/lib/media";
 import { formatDate } from "@/lib/slugify";
 
 export function BlogCard({
@@ -15,6 +15,11 @@ export function BlogCard({
 }) {
   const cover = mediaUrl(blog.cover_image_url);
   const typeLabel = PUBLICATION_META[blog.publication_type ?? "blog"].label;
+  const isMagazine = blog.publication_type === "magazine";
+  const { pdfRef, imagePaths } = isMagazine
+    ? splitMagazineMedia(blog.image_urls)
+    : { pdfRef: null, imagePaths: [] };
+  const hasFlipbook = isMagazine && (Boolean(pdfRef) || imagePaths.length > 0);
 
   return (
     <Link
@@ -40,6 +45,12 @@ export function BlogCard({
         {featured && (
           <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary-foreground">
             Featured
+          </span>
+        )}
+        {hasFlipbook && (
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0f1625]/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
+            <BookOpen className="size-3 text-primary" />
+            {pdfRef ? "PDF Book" : "Flipbook"}
           </span>
         )}
       </div>

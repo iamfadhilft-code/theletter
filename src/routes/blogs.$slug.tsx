@@ -3,8 +3,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { SectionHeading } from "@/components/shared";
 import { BlogCard } from "@/components/BlogCard";
+import { MagazineFlipbook } from "@/components/MagazineFlipbook";
 import { blogBySlug, relatedBlogs } from "@/lib/queries";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, splitMagazineMedia } from "@/lib/media";
 import { formatDate } from "@/lib/slugify";
 import { PUBLICATION_META } from "@/lib/types";
 import { CalendarDays, UserRound, ArrowLeft, Newspaper } from "lucide-react";
@@ -51,6 +52,7 @@ export const Route = createFileRoute("/blogs/$slug")({
 
 /** Rich text is stored as HTML by the editor; plain text becomes paragraphs. */
 function ArticleBody({ content }: { content: string }) {
+  if (!content.trim()) return null;
   if (/<[a-z][\s\S]*>/i.test(content)) {
     return (
       <div
@@ -98,68 +100,93 @@ function ArticlePage() {
   );
 
   const cover = mediaUrl(blog.cover_image_url);
-  const gallery = (blog.image_urls ?? []).filter(Boolean);
+  const { pdfRef, imagePaths } = splitMagazineMedia(blog.image_urls);
+  const resolvedGalleryUrls = imagePaths
+    .map((u) => mediaUrl(u))
+    .filter((u): u is string => Boolean(u));
+
+  const showMagazineFlipbook =
+    publicationType === "magazine" && (Boolean(pdfRef) || resolvedGalleryUrls.length > 0);
+  const showGalleryBelow = !showMagazineFlipbook && imagePaths.length > 0;
+  const showImageGalleryWithPdf =
+    publicationType === "magazine" && Boolean(pdfRef) && imagePaths.length > 0;
 
   return (
     <SiteLayout>
-      <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <Link
-          to={meta.route}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary"
-        >
-          <ArrowLeft className="size-4" /> All {meta.plural.toLowerCase()}
-        </Link>
+      <article className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto max-w-3xl">
+          <Link
+            to={meta.route}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary"
+          >
+            <ArrowLeft className="size-4" /> All {meta.plural.toLowerCase()}
+          </Link>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          {publicationType !== "blog" && (
-            <span className="inline-flex rounded-full border border-primary/35 bg-primary-soft px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
-              {meta.label}
-            </span>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            {publicationType !== "blog" && (
+              <span className="inline-flex rounded-full border border-primary/35 bg-primary-soft px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
+                {meta.label}
+              </span>
+            )}
+            {blog.category && (
+              <span className="inline-flex rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
+                {blog.category}
+              </span>
+            )}
+          </div>
+          <h1 className="font-display mt-4 text-3xl leading-tight text-ink sm:text-5xl">
+            {blog.title}
+          </h1>
+
+          <div className="mt-5 flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
+            {blog.author?.full_name && (
+              <span className="inline-flex items-center gap-2">
+                <UserRound className="size-4" />
+                {blog.author.full_name}
+              </span>
+            )}
+            {blog.published_at && (
+              <span className="inline-flex items-center gap-2">
+                <CalendarDays className="size-4" />
+                {formatDate(blog.published_at)}
+              </span>
+            )}
+          </div>
+
+          {cover && !showMagazineFlipbook && (
+            <img
+              src={cover}
+              alt={blog.title}
+              className="card-shadow mt-8 aspect-[16/9] w-full rounded-3xl border border-border object-cover"
+            />
           )}
-          {blog.category && (
-            <span className="inline-flex rounded-full bg-accent px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-foreground">
-              {blog.category}
-            </span>
+
+          {blog.short_description && (
+            <p className="mt-8 text-lg leading-relaxed text-muted-foreground">
+              {blog.short_description}
+            </p>
           )}
         </div>
-        <h1 className="font-display mt-4 text-3xl leading-tight text-ink sm:text-5xl">
-          {blog.title}
-        </h1>
 
-        <div className="mt-5 flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
-          {blog.author?.full_name && (
-            <span className="inline-flex items-center gap-2">
-              <UserRound className="size-4" />
-              {blog.author.full_name}
-            </span>
-          )}
-          {blog.published_at && (
-            <span className="inline-flex items-center gap-2">
-              <CalendarDays className="size-4" />
-              {formatDate(blog.published_at)}
-            </span>
-          )}
-        </div>
-
-        {cover && (
-          <img
-            src={cover}
-            alt={blog.title}
-            className="card-shadow mt-8 aspect-[16/9] w-full rounded-3xl border border-border object-cover"
-          />
+        {showMagazineFlipbook && (
+          <div className="mt-8">
+            <MagazineFlipbook
+              title={blog.title}
+              pdfUrl={pdfRef}
+              pageImageUrls={resolvedGalleryUrls}
+            />
+          </div>
         )}
 
-        {blog.short_description && (
-          <p className="mt-8 text-lg leading-relaxed text-muted-foreground">
-            {blog.short_description}
-          </p>
-        )}
+        <div className="mx-auto max-w-3xl">
+          {blog.content.trim() && (
+            <div className="mt-8">
+              <ArticleBody content={blog.content} />
+            </div>
+          )}
 
-        <div className="mt-6">
-          <ArticleBody content={blog.content} />
+          {(showGalleryBelow || showImageGalleryWithPdf) && <Gallery urls={imagePaths} />}
         </div>
-
-        <Gallery urls={gallery} />
       </article>
 
       {related.length > 0 && (
